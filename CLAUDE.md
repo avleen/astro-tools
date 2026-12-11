@@ -12,6 +12,7 @@ own README and tests.
 | `framecheck/` | `framecheck.py` | plate-solve subs (ASTAP) and report offset and rotation from the header's target |
 | `flextest/` | `flextest.py`, `skybg.py` | flexure, tracking and sky-background diagnostics |
 | `pi-swap-recover/` | `pi_swap_recover.py` | recover images from PixInsight swap files |
+| `pi-apply-to-all/` | `ApplyToAllWindows.js` | PixInsight script (PJSR): apply one process icon to many open windows (no pytest tests) |
 | `nina-sequences/` | `*.json` | N.I.N.A. Advanced Sequencer files (data, not code; no tests) |
 | `processing/` | `README.md` | PixInsight processing notes (docs only; no tests) |
 | `docs/logo/` | `make_logo.py` | generates every logo file in that folder |

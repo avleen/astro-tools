@@ -24,6 +24,7 @@ built to be chained together.
 | [nina-sequences](nina-sequences) | N.I.N.A. Advanced Sequencer files: an unattended nightly sequence built on Target Scheduler, ending with the flats that masterflats uses. |
 | [processing](processing) | PixInsight notes: from WBPP masters to a finished narrowband nebula with RGB stars, with settings for the steps that need care (MGC, NarrowbandNormalization, LHE, star reduction). |
 | [pi-swap-recover](pi-swap-recover) | Recovers images from PixInsight's swap files after a crash, converting every undo-history state to XISF, with optional previews. |
+| [pi-apply-to-all](pi-apply-to-all) | A PixInsight script that applies one process icon to every selected open image window, one at a time: for example BlurXTerminator on 30 masters. |
 
 ## Install
 
