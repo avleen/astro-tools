@@ -29,7 +29,7 @@ built to be chained together.
 | [nina-sequences](nina-sequences) | N.I.N.A. Advanced Sequencer files: an unattended nightly sequence built on Target Scheduler, ending with the flats that masterflats uses. |
 | [processing](processing) | PixInsight notes: from WBPP masters to a finished narrowband nebula with RGB stars, with settings for the steps that need care (MGC, NarrowbandNormalization, LHE, star reduction). |
 | [pi-swap-recover](pi-swap-recover) | Recovers images from PixInsight's swap files after a crash, converting every undo-history state to XISF, with optional previews. |
-| [pi-filter-width](pi-filter-width) | A PixInsight script that does filterwidth's job inside PixInsight: add subs in a dialog, pick the broadband filters and camera from SPCC's lists, and read the bandwidths. Needs no Python, ASTAP or plate solving. |
+| [pi-filter-width](pi-filter-width) | A PixInsight script with a dialog that makes filterwidth's measurement: add a folder of subs, choose the broadband filters and camera from SPCC's lists, and it shows the wavelength and bandwidth to enter in SPCC. One file, installed from PixInsight's Script menu. Needs no Python or ASTAP. |
 | [pi-apply-to-all](pi-apply-to-all) | A PixInsight script that applies one process icon to every selected open image window, one at a time: for example BlurXTerminator on 30 masters. |
 | [pi-solve-all](pi-solve-all) | A PixInsight script that plate-solves every selected open image window with the ImageSolver engine, one at a time, and can save each one back to its XISF file. |
 
@@ -61,6 +61,10 @@ pip install -r requirements.txt
 
 subdepth, framecheck and filterwidth also need [ASTAP](https://www.hnsky.org/astap.htm) with its H18 or
 H17 star database.
+
+The PixInsight scripts [pi-filter-width](pi-filter-width), [pi-apply-to-all](pi-apply-to-all) and
+[pi-solve-all](pi-solve-all) need none of the above. Each is one `.js` file that is installed from
+PixInsight's Script menu, as its README describes.
 
 ## Quick start
 

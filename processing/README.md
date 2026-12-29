@@ -86,6 +86,8 @@ weight by total exposure rather than 50/50; for 40 min and 120 min that is
 4. **SpectrophotometricFluxCalibration (SPFC).** For H, S and O, enter the
    filter's centre wavelength and bandwidth. Wrong values here put that
    channel on the wrong brightness scale.
+   [pi-filter-width](../pi-filter-width) measures the bandwidth of your
+   filters from your subs.
 5. **MultiscaleGradientCorrection (MGC).** See below.
 
 ### MGC and Gradient Scale

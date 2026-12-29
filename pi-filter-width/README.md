@@ -7,8 +7,8 @@ A PixInsight script that measures the bandwidth of narrowband filters
 wavelength and bandwidth to enter in the narrowband mode of
 SpectrophotometricColorCalibration (SPCC).
 
-It needs nothing outside PixInsight: no plate solving, no star catalogue, no
-other program.
+It runs inside PixInsight and needs no other program. The subs are not
+plate-solved. Tested with PixInsight 1.9.6.
 
 ## What you need
 
@@ -25,12 +25,24 @@ other program.
 
 ## Install
 
-In PixInsight: **Script → Feature Scripts... → Add**, and choose this folder
-(for example `C:\astro-tools\pi-filter-width`). The script then appears as
-**Script → Utilities → NarrowbandFilterWidth**.
+The script is one file,
+[`NarrowbandFilterWidth.js`](NarrowbandFilterWidth.js). The rest of this
+repository, Python included, is not needed.
+
+1. Open
+   [`NarrowbandFilterWidth.js`](https://github.com/avleen/astro-tools/blob/main/pi-filter-width/NarrowbandFilterWidth.js)
+   on GitHub and press **Download raw file**.
+2. Put the file in a folder of its own, for example
+   `C:\PixInsight scripts\NarrowbandFilterWidth`.
+3. In PixInsight: **Script → Feature Scripts... → Add**, choose that folder,
+   then press **Done**.
+
+The script then appears as **Script → Utilities → NarrowbandFilterWidth**.
 
 To run it once without installing: **Script → Execute Script File...** and
 choose `NarrowbandFilterWidth.js`.
+
+To update, replace the file with the new one.
 
 ## Use
 
@@ -86,8 +98,6 @@ and camera choices.
 | Curves from a file | empty | A text file of filter curves, used in place of the Red, Green and Blue lists. |
 
 ## Filters that are not in the list
-
-Two ways:
 
 - Add the curves to PixInsight's filter database, where SPCC can use them too.
   PixInsight's **Script → Utilities → FilterGenerator** makes a curve from a
@@ -186,12 +196,12 @@ width = (narrowband flux / broadband flux)
   fields when the `OBJCTRA`/`OBJCTDEC` keywords tell them apart.
 - Subs taken with different `GAIN` values are compared only when they have an
   `EGAIN` keyword.
-- Stars are matched with a shift, rotation and scale. Subs from two different
-  telescopes or cameras are not matched.
+- Subs from different telescopes or cameras are not matched with each other:
+  the star match expects the same image scale.
 
 ## Tests
 
-Two checks, neither of which clicks through the dialog:
+Neither check opens the dialog on screen.
 
 - The measuring code runs outside PixInsight on made-up star lists, when
   [Node.js](https://nodejs.org) is installed: star matching under shift and
