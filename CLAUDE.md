@@ -10,9 +10,14 @@ own README and tests.
 | `subdepth/` | `subdepth.py` | per-sub zero point (ASTAP + Gaia H18/H17), sky mag/arcsec², transparency, effective time |
 | `masterflats/` | `masterflats.py` | one master flat per night and filter, next to the raw flats; idempotent |
 | `framecheck/` | `framecheck.py` | plate-solve subs (ASTAP) and report offset and rotation from the header's target |
+| `wbpp/` | `wbpp.py` | run PixInsight's WBPP headless (automation mode): input check, command line, log report; idempotent |
+| `linear/` | `linear.py`, `linear.js` | fixed linear steps on WBPP's masters, headless: BXT correct only, SHO/HOO + SPCC narrowband + starless, RGB + SPCC + stars, previews; idempotent |
+| `pipeline/` | `pipeline.py` | runs masterflats, subselect, wbpp, linear in order for one target; adds no processing of its own |
+| `tsplan/` | `tsplan.py` | print the night's plan from N.I.N.A.'s Target Scheduler HTTP API (stdlib only) |
 | `flextest/` | `flextest.py`, `skybg.py` | flexure, tracking and sky-background diagnostics |
 | `pi-swap-recover/` | `pi_swap_recover.py` | recover images from PixInsight swap files |
 | `pi-apply-to-all/` | `ApplyToAllWindows.js` | PixInsight script (PJSR): apply one process icon to many open windows (no pytest tests) |
+| `pi-solve-all/` | `SolveAllWindows.js` | PixInsight script (PJSR, V8): plate-solve many open windows with the ImageSolver engine (no pytest tests) |
 | `nina-sequences/` | `*.json` | N.I.N.A. Advanced Sequencer files (data, not code; no tests) |
 | `processing/` | `README.md` | PixInsight processing notes (docs only; no tests) |
 | `docs/logo/` | `make_logo.py` | generates every logo file in that folder |
@@ -28,6 +33,19 @@ own README and tests.
 - `subdepth` imports readers and the star finder from subselect the same way, and
   calls ASTAP (`astap_cli`) as an external program. `framecheck` imports
   subdepth's ASTAP helpers (`solve`, `solve_dir`, WCS functions) the same way.
+- `wbpp` imports subselect's readers the same way and starts PixInsight as an
+  external program. PixInsight splits script arguments at commas with no
+  quoting, and always exits 0: results come from WBPP's log and the files.
+- `linear` imports subselect's readers and wbpp's PixInsight helpers
+  (`find_pixinsight`, `pi_path`). `linear.py` only plans and reports;
+  `linear.js` (PJSR, no `#engine` directive, ES5) does the work inside
+  PixInsight and records every step in a result file. PixInsight writes into
+  `<out>/_tmp` and `linear.py` moves finished files into place.
+- `pipeline` calls the other tools' `main(argv)` in-process and adds no
+  processing. A new fixed step goes into the tool that owns it, not here.
+- Headless PixInsight gets instance slot 1 only when no PixInsight is open;
+  the Gaia and MARS databases are set up per slot. `linear` and `pipeline`
+  refuse to start while PixInsight is open.
 - Everything must work on native Windows as well as Linux/WSL: quote-safe
   paths, wildcard expansion done by the tools themselves (`expand`, `fix_argv`),
   no shell-only tricks.

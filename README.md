@@ -19,12 +19,17 @@ built to be chained together.
 | [subselect](subselect) | Grades every light sub (FWHM, eccentricity, trailing, star count, background, gradient, optional sky e⁻ and read-noise efficiency). Copies the good and borderline ones, plus the same night's flats, into a layout that drops straight into PixInsight WBPP. |
 | [subdepth](subdepth) | Measures what each sub is worth on a faint target: plate-solves with ASTAP, gets a zero point from the Gaia star database, and reports sky brightness (mag/arcsec²), transparency and effective time, per sub, night and filter. |
 | [framecheck](framecheck) | Plate-solves each sub with ASTAP and reports how far it is from the target the sequence asked for (centre and rotation, from N.I.N.A.'s `OBJCTRA`/`OBJCTDEC`/`OBJCTROT`). Shows whether subs survived a failed centring, and checks mosaic panels before stacking. |
+| [tsplan](tsplan) | Prints the night's plan from N.I.N.A.'s Target Scheduler plugin: which target and filters run when, and the total per target. Reads the plugin's HTTP API, so N.I.N.A.'s Plan Preview tab isn't needed. |
 | [flextest](flextest) | Diagnoses flexure and tracking: in-sub trails, drift and field rotation between subs, compensator on/off comparisons, sky background vs read noise. |
 | [masterflats](masterflats) | Turns each night's raw flats into one master flat per filter, next to the raw flats. Subtracts flat-darks, a master bias or a master dark. Writes zstd-compressed XISF that WBPP uses as-is. Copies a master to targets with lights but no flats for that filter and rotator angle, such as mosaic panels. Idempotent, so it can run every day; can delete the raw flats afterwards. |
+| [wbpp](wbpp) | Runs PixInsight's WeightedBatchPreprocessing from the command line, using WBPP's automation mode. Checks that every light has a flat and a dark, starts PixInsight without its window, and reports the errors and the masters from WBPP's log. Idempotent: a second run with the same input does nothing. |
+| [linear](linear) | Runs the linear steps that are the same for every target on WBPP's masters, headless in PixInsight: BlurXTerminator correct only, ChannelCombination into SHO or HOO and RGB, SPCC (narrowband mode for narrowband), and StarXTerminator for the starless nebula and the RGB stars. Writes a JPEG preview of each. |
+| [pipeline](pipeline) | One command from raw subs to colour-calibrated linear images: runs masterflats, subselect, wbpp and linear in order, each skipping work that is done. |
 | [nina-sequences](nina-sequences) | N.I.N.A. Advanced Sequencer files: an unattended nightly sequence built on Target Scheduler, ending with the flats that masterflats uses. |
 | [processing](processing) | PixInsight notes: from WBPP masters to a finished narrowband nebula with RGB stars, with settings for the steps that need care (MGC, NarrowbandNormalization, LHE, star reduction). |
 | [pi-swap-recover](pi-swap-recover) | Recovers images from PixInsight's swap files after a crash, converting every undo-history state to XISF, with optional previews. |
 | [pi-apply-to-all](pi-apply-to-all) | A PixInsight script that applies one process icon to every selected open image window, one at a time: for example BlurXTerminator on 30 masters. |
+| [pi-solve-all](pi-solve-all) | A PixInsight script that plate-solves every selected open image window with the ImageSolver engine, one at a time, and can save each one back to its XISF file. |
 
 ## Install
 
@@ -65,7 +70,18 @@ python subselect/subselect.py "D:\Astro\Heart Nebula" --copy
 python subdepth/subdepth.py "D:\Astro\Heart Nebula\_selected"
 ```
 
-When `eff h` per filter reaches your goal, stack `_selected` in WBPP and process.
+When `eff h` per filter reaches your goal, stack `_selected` and process:
+
+```
+python wbpp/wbpp.py "D:\Astro\Heart Nebula\_selected" --darks "D:\Astro\Darks"
+python linear/linear.py "D:\Astro\Heart Nebula\_selected_wbpp"
+```
+
+Or all of it in one command, repeatable after every night:
+
+```
+python pipeline/pipeline.py "D:\Astro\Heart Nebula" --darks "D:\Astro\Darks" --out "D:\Stacking\Heart"
+```
 
 ## Workflow
 
@@ -174,17 +190,45 @@ take.
 
 ### 6. Stack
 
-In WBPP, add `_selected` (and `_selected_borderline` if wanted), add `NIGHT` as
-a Pre-processing-only grouping keyword, and add your master darks. Each
-night's lights are calibrated with that night's master flats, and all nights
-stack together. PSF Signal Weight weights subs much as effective time does.
+```
+python wbpp/wbpp.py "D:\Astro\Heart Nebula\_selected" --darks "D:\Astro\Darks"
+```
 
-### 7. Process
+[wbpp](wbpp) runs PixInsight's WBPP on `_selected` with the `NIGHT` grouping
+keyword and writes the masters to `_selected_wbpp\master`. Add
+`_selected_borderline` as a second folder if wanted. It needs WBPP 3.3 or
+later.
+
+To do the same by hand: in WBPP, add `_selected` (and `_selected_borderline`
+if wanted), add `NIGHT` as a Pre-processing-only grouping keyword, and add
+your master darks.
+
+Either way, each night's lights are calibrated with that night's master
+flats, and all nights stack together. PSF Signal Weight weights subs much as
+effective time does.
+
+### 7. Linear steps
+
+```
+python wbpp/wbpp.py "D:\Astro\Heart Nebula\_selected" --darks "D:\Astro\Darks" --merge-exposures --gradient-correction
+python linear/linear.py "D:\Astro\Heart Nebula\_selected_wbpp" --name Heart
+```
+
+[linear](linear) takes the autocropped masters and runs the steps that need
+no decision: BlurXTerminator correct only on each master, then SHO (or HOO)
+with SPCC in narrowband mode and its starless image, and RGB with SPCC and
+its stars. It needs one master per filter, hence `--merge-exposures`. The
+results are linear XISF files with a JPEG preview of each; stretching and the
+rest of [processing](processing) start from them.
+
+[pipeline](pipeline) runs steps 1 to 3, 6 and 7 in one command.
+
+### 8. Process
 
 See [processing](processing) for a narrowband workflow from WBPP masters to a
 finished image.
 
-### 8. Tidy up (optional)
+### 9. Tidy up (optional)
 
 Once the masters are confirmed good, delete the raw flats:
 
