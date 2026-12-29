@@ -99,10 +99,12 @@ and camera choices.
 
 ## Filters that are not in the list
 
-- Add the curves to PixInsight's filter database, where SPCC can use them too.
+- Add the curves to PixInsight's filter list, where SPCC can use them too.
   PixInsight's **Script → Utilities → FilterGenerator** makes a curve from a
-  picture of the maker's transmission chart. The script reads the same
-  database as SPCC, so the new filters appear in its lists.
+  picture of the maker's transmission chart, and the **FilterManager** process
+  merges curves from an XSPD or CSV file. The script lists the filter set
+  PixInsight has in use, the same one SPCC shows, so the new filters appear in
+  its lists.
 - Give a text file under **Curves from a file**, with one line per wavelength:
   `wavelength,R,G,B` or `wavelength,R,G,B,L`. Wavelengths are in nm.
   Transmission is 0 to 1 or 0 to 100. Lines that start with `#` and a header

@@ -87,23 +87,57 @@ function nfw_curve( data )
    return g;
 }
 
-// The filter database SPCC uses: the one selected in the global preferences, else the installed one.
+// The filter database file: the one selected in the global preferences, else the installed one.
 function nfw_databasePath()
 {
    var key = "Application/FiltersDatabaseFilePath";
    try
    {
-      if ( Settings.globalVariableExists( key ) )
-      {
-         var v = Settings.readGlobal( key, Settings.globalVariableType( key ) );
-         if ( v != null && String( v ).length > 0 && File.exists( String( v ) ) )
-            return String( v );
-      }
+      var v = Settings.readGlobal( key, DataType_String );
+      if ( v != null && Settings.lastReadOK && String( v ).length > 0 && File.exists( String( v ) ) )
+         return String( v );
    }
    catch ( x )
    {
    }
    return CoreApplication.libraryDirPath + "/filters.xspd";
+}
+
+// The filter set in use, the one SPCC lists, as [{ name, channel, data }]. PixInsight keeps it in
+// a working copy that the FilterManager process exports. Filters added with FilterManager or
+// FilterGenerator are in that copy and not in the installed file. Without FilterManager, or when
+// the export fails, the database file is read.
+function nfw_filterSet()
+{
+   if ( typeof FilterManager != "undefined" )
+   {
+      var path = File.systemTempDirectory + "/NarrowbandFilterWidth-filters-" + Date.now() + ".xspd";
+      var set = [];
+      try
+      {
+         var P = new FilterManager;
+         P.task = ( "Task_ExportXML" in FilterManager ) ? FilterManager.Task_ExportXML
+                                                                 : FilterManager.prototype.Task_ExportXML;
+         P.path = path;
+         P.noGUIMessages = true;
+         if ( P.executeGlobal() && File.exists( path ) )
+            set = nfw_readDatabase( path );
+      }
+      catch ( x )
+      {
+      }
+      try
+      {
+         if ( File.exists( path ) )
+            File.remove( path );
+      }
+      catch ( x )
+      {
+      }
+      if ( set.length > 0 )
+         return set;
+   }
+   return nfw_readDatabase( nfw_databasePath() );
 }
 
 // [{ name, channel, data }] from a filter database (.xspd).
@@ -154,6 +188,18 @@ function nfw_readCurveFile( path )
 // ---------------------------------------------------------------------------
 // Expected star signal through each broadband filter, and per nm at each line
 // ---------------------------------------------------------------------------
+
+// Whether an object has the key itself. Reading a missing key makes PixInsight print a warning.
+function nfw_has( o, k )
+{
+   return Object.prototype.hasOwnProperty.call( o, k );
+}
+
+// The value of a key, or undefined when the object doesn't have it.
+function nfw_get( o, k )
+{
+   return nfw_has( o, k ) ? o[k] : undefined;
+}
 
 function nfw_log10( x )
 {
@@ -254,7 +300,7 @@ function nfw_night( path, h )
    var m = /NIGHT_(\d{4}-\d{2}-\d{2})/.exec( path.replace( /\\/g, "/" ) );
    if ( m )
       return m[1];
-   var local = h["DATE-LOC"], utc = h["DATE-OBS"];
+   var local = nfw_get( h, "DATE-LOC" ), utc = nfw_get( h, "DATE-OBS" );
    var v = local || utc;
    if ( !v )
       return "unknown";
@@ -264,7 +310,7 @@ function nfw_night( path, h )
    var t = Date.UTC( +d[1], +d[2] - 1, +d[3], +d[4], +d[5] );
    if ( !local )
    {
-      var lon = parseFloat( h["SITELONG"] || h["LONG-OBS"] || "" );
+      var lon = parseFloat( nfw_get( h, "SITELONG" ) || nfw_get( h, "LONG-OBS" ) || "" );
       if ( isFinite( lon ) )
          t += lon/15*3600000;
    }
@@ -288,11 +334,11 @@ function nfw_readHeader( path )
    for ( var i = 0; i < kw.length; ++i )
       if ( !( kw[i].name in h ) )
          h[kw[i].name] = kw[i].strippedValue;
-   var colour = d[0].numberOfChannels > 1 || String( h["BAYERPAT"] || "" ).trim().length > 0;
+   var colour = d[0].numberOfChannels > 1 || String( nfw_get( h, "BAYERPAT" ) || "" ).trim().length > 0;
    f.close();
 
-   var typ = String( h["IMAGETYP"] || "LIGHT" ).toUpperCase();
-   var num = function( k ) { var x = parseFloat( h[k] ); return isFinite( x ) ? x : NaN; };
+   var typ = String( nfw_get( h, "IMAGETYP" ) || "LIGHT" ).toUpperCase();
+   var num = function( k ) { var x = parseFloat( nfw_get( h, k ) ); return isFinite( x ) ? x : NaN; };
    var alt = num( "CENTALT" );
    if ( !isFinite( alt ) )
       alt = num( "OBJCTALT" );
@@ -303,7 +349,7 @@ function nfw_readHeader( path )
       X = isFinite( alt ) && alt > 5 ? 1/Math.sin( alt*Math.PI/180 ) : NaN;
 
    var pointing = null, loose = false;
-   var ra = nfw_sexagesimal( h["OBJCTRA"] || "", true ), dec = nfw_sexagesimal( h["OBJCTDEC"] || "", false );
+   var ra = nfw_sexagesimal( nfw_get( h, "OBJCTRA" ) || "", true ), dec = nfw_sexagesimal( nfw_get( h, "OBJCTDEC" ) || "", false );
    if ( isFinite( ra ) && isFinite( dec ) )
       pointing = [ra, dec];
    else if ( isFinite( num( "RA" ) ) && isFinite( num( "DEC" ) ) )
@@ -314,10 +360,10 @@ function nfw_readHeader( path )
    var exp = num( "EXPTIME" );
    if ( !( exp > 0 ) )
       exp = num( "EXPOSURE" );
-   return { path: path, filterName: String( h["FILTER"] || "" ).trim(), filter: nfw_canonical( h["FILTER"] ),
+   return { path: path, filterName: String( nfw_get( h, "FILTER" ) || "" ).trim(), filter: nfw_canonical( nfw_get( h, "FILTER" ) ),
             exp: exp > 0 ? exp : 0, night: nfw_night( path, h ), alt: isFinite( alt ) ? alt : null, X: isFinite( X ) ? X : null,
-            pointing: pointing, loose: loose, object: String( h["OBJECT"] || "" ).trim(),
-            gain: String( h["GAIN"] || "" ).trim(), egain: isFinite( num( "EGAIN" ) ) ? num( "EGAIN" ) : 0,
+            pointing: pointing, loose: loose, object: String( nfw_get( h, "OBJECT" ) || "" ).trim(),
+            gain: String( nfw_get( h, "GAIN" ) || "" ).trim(), egain: isFinite( num( "EGAIN" ) ) ? num( "EGAIN" ) : 0,
             light: typ.indexOf( "LIGHT" ) >= 0 && typ.indexOf( "MASTER" ) < 0, colour: colour };
 }
 
@@ -867,7 +913,7 @@ function nfw_starRatio( a, b, ref )
    var inB = {}, pb = nfw_completePart( b, a, ref );
    for ( var i = 0; i < pb.length; ++i )
       inB[pb[i]] = true;
-   var use = nfw_completePart( a, b, ref ).filter( function( k ) { return inB[k]; } );
+   var use = nfw_completePart( a, b, ref ).filter( function( k ) { return nfw_has( inB, k ); } );
    if ( use.length < NFW.MIN_STARS )
       return null;
    var lr = use.map( function( k ) { return Math.log( a.rate[k]/b.rate[k] ); } );
@@ -1060,7 +1106,7 @@ function nfw_run( job, say )
    }
    var model = new NFWModel( job.curves, job.qe );
    var chosen = nfw_choose( job.frames, job.perNight, job.nights, job.minAlt );
-   var names = "RGBL".split( "" ).filter( function( k ) { return job.curves[k]; } ).map( function( k ) { return k + " " + job.curveNames[k]; } );
+   var names = "RGBL".split( "" ).filter( function( k ) { return nfw_has( job.curves, k ); } ).map( function( k ) { return k + " " + job.curveNames[k]; } );
    out( "filters: " + names.join( ", " ) + "; QE " + job.qeName );
    out( chosen.length + " of " + job.frames.length + " subs to measure" );
 
@@ -1074,8 +1120,8 @@ function nfw_run( job, say )
       var mine = chosen.filter( function( f ) { return f.field == fieldNames[fi]; } );
       var have = {};
       mine.forEach( function( f ) { have[f.filter] = true; } );
-      var narrow = NFW.NARROW.split( "" ).filter( function( k ) { return have[k]; } );
-      var broad = NFW.BROAD.split( "" ).filter( function( k ) { return have[k] && job.curves[k]; } );
+      var narrow = NFW.NARROW.split( "" ).filter( function( k ) { return nfw_has( have, k ); } );
+      var broad = NFW.BROAD.split( "" ).filter( function( k ) { return nfw_has( have, k ) && nfw_has( job.curves, k ); } );
       out( "" );
       out( "field " + fieldNames[fi] );
       if ( narrow.length == 0 || broad.length == 0 )
@@ -1614,7 +1660,7 @@ function NFWDialog( state )
       "RGBLQ".split( "" ).forEach( function( k )
       {
          var combo = dlg.curveRows[k].combo;
-         if ( combo.currentItem <= 0 || ( k != "Q" && out.curves[k] ) )
+         if ( combo.currentItem <= 0 || ( k != "Q" && nfw_has( out.curves, k ) ) )
             return;
          var name = combo.itemText( combo.currentItem );
          var f = dlg.runState.database.filter( function( f ) { return nfw_inList( f, k ) && f.name == name; } )[0];
@@ -1652,7 +1698,7 @@ function NFWDialog( state )
       dlg.runState.frames.forEach( function( f ) { if ( f.filter ) have[f.filter] = true; } );
       if ( !( have.H || have.O || have.S ) )
          return "There are no narrowband subs in the list.";
-      if ( !Object.keys( c.curves ).some( function( k ) { return have[k]; } ) )
+      if ( !Object.keys( c.curves ).some( function( k ) { return nfw_has( have, k ); } ) )
          return "There are no subs through a broadband filter that has a curve chosen.";
       return "";
    };
@@ -1768,9 +1814,18 @@ function nfw_batch( jobPath )
    var job = JSON.parse( File.readTextFile( jobPath ) );
    var res = { ok: false, text: "", final: {}, error: null, log: [], seconds: 0 };
    var t0 = Date.now();
+   var logging = false;
    try
    {
-      var db = nfw_readDatabase( nfw_databasePath() );
+      console.beginLog();
+      logging = true;
+   }
+   catch ( x )
+   {
+   }
+   try
+   {
+      var db = nfw_filterSet();
       var named = function( channel, name )
       {
          var f = db.filter( function( f ) { return nfw_inList( f, channel ) && f.name == name; } )[0];
@@ -1805,7 +1860,7 @@ function nfw_batch( jobPath )
       nfw_groupFields( run.frames );
       if ( job.dialog )
          nfw_dialogCheck( job, db, res.log );
-      var out = nfw_run( run, function( s ) { res.log.push( s ); } );
+      var out = nfw_run( run, function( s ) { res.log.push( s ); console.writeln( s ); processEvents(); } );
       res.ok = out.ok;
       res.text = out.text;
       res.final = out.final;
@@ -1815,6 +1870,18 @@ function nfw_batch( jobPath )
       res.error = String( x ) + ( x.stack ? "\n" + x.stack : "" );
    }
    res.seconds = Math.round( ( Date.now() - t0 )/1000 );
+   if ( logging )
+      try
+      {
+         // the console text of the run, so that a test can look for script warnings
+         var r = console.endLog();
+         var text = ( typeof r == "string" ) ? r : ( r.utf8ToString ? r.utf8ToString() : r.toString() );
+         res.console = String( text ).replace( /<[^>]*>/g, "" ).replace( /\x1b\[[0-9;]*[A-Za-z]/g, "" )
+                                     .replace( /&nbsp;/g, " " ).replace( /\r/g, "" );
+      }
+      catch ( x )
+      {
+      }
    File.writeTextFile( job.result, JSON.stringify( res, null, 1 ) );
 }
 
@@ -1827,7 +1894,7 @@ function nfw_main()
       return;
    }
 
-   var state = { frames: [], database: nfw_readDatabase( nfw_databasePath() ) };
+   var state = { frames: [], database: nfw_filterSet() };
    var dialog = new NFWDialog( state );
    for ( ;; )
    {
