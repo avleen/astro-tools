@@ -24,6 +24,7 @@ built to be chained together.
 | [masterflats](masterflats) | Turns each night's raw flats into one master flat per filter, next to the raw flats. Subtracts flat-darks, a master bias or a master dark. Writes zstd-compressed XISF that WBPP uses as-is. Copies a master to targets with lights but no flats for that filter and rotator angle, such as mosaic panels. Idempotent, so it can run every day; can delete the raw flats afterwards. |
 | [wbpp](wbpp) | Runs PixInsight's WeightedBatchPreprocessing from the command line, using WBPP's automation mode. Checks that every light has a flat and a dark, starts PixInsight without its window, and reports the errors and the masters from WBPP's log. Idempotent: a second run with the same input does nothing. |
 | [linear](linear) | Runs the linear steps that are the same for every target on WBPP's masters, headless in PixInsight: BlurXTerminator correct only, ChannelCombination into SHO or HOO and RGB, SPCC (narrowband mode for narrowband), and StarXTerminator for the starless nebula and the RGB stars. Writes a JPEG preview of each. |
+| [filterwidth](filterwidth) | Measures the bandwidth of narrowband filters from your own subs, for SPCC's narrowband mode: compares the same stars through the narrowband filter and through R, G, B or L, whose curves are known. Prints the wavelength and bandwidth to enter in SPCC. |
 | [pipeline](pipeline) | One command from raw subs to colour-calibrated linear images: runs masterflats, subselect, wbpp and linear in order, each skipping work that is done. |
 | [nina-sequences](nina-sequences) | N.I.N.A. Advanced Sequencer files: an unattended nightly sequence built on Target Scheduler, ending with the flats that masterflats uses. |
 | [processing](processing) | PixInsight notes: from WBPP masters to a finished narrowband nebula with RGB stars, with settings for the steps that need care (MGC, NarrowbandNormalization, LHE, star reduction). |
@@ -57,7 +58,7 @@ pip install -r requirements.txt
 
 `pillow` is only needed for `pi-swap-recover --previews`; install it with `pip install pillow`.
 
-subdepth and framecheck also need [ASTAP](https://www.hnsky.org/astap.htm) with its H18 or
+subdepth, framecheck and filterwidth also need [ASTAP](https://www.hnsky.org/astap.htm) with its H18 or
 H17 star database.
 
 ## Quick start
@@ -220,6 +221,14 @@ with SPCC in narrowband mode and its starless image, and RGB with SPCC and
 its stars. It needs one master per filter, hence `--merge-exposures`. The
 results are linear XISF files with a JPEG preview of each; stretching and the
 rest of [processing](processing) start from them.
+
+SPCC's narrowband mode asks for the bandwidth of each filter.
+[filterwidth](filterwidth) measures it from subs you already have, once per
+filter set:
+
+```
+python filterwidth/filterwidth.py "D:\Astro\Heart Nebula" --filters "Astronomik Deep Sky"
+```
 
 [pipeline](pipeline) runs steps 1 to 3, 6 and 7 in one command.
 

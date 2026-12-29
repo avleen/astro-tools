@@ -12,6 +12,7 @@ own README and tests.
 | `framecheck/` | `framecheck.py` | plate-solve subs (ASTAP) and report offset and rotation from the header's target |
 | `wbpp/` | `wbpp.py` | run PixInsight's WBPP headless (automation mode): input check, command line, log report; idempotent |
 | `linear/` | `linear.py`, `linear.js` | fixed linear steps on WBPP's masters, headless: BXT correct only, SHO/HOO + SPCC narrowband + starless, RGB + SPCC + stars, previews; idempotent |
+| `filterwidth/` | `filterwidth.py` | effective bandwidth of narrowband filters for SPCC, from the same stars through narrowband and broadband subs (ASTAP + filter curves) |
 | `pipeline/` | `pipeline.py` | runs masterflats, subselect, wbpp, linear in order for one target; adds no processing of its own |
 | `tsplan/` | `tsplan.py` | print the night's plan from N.I.N.A.'s Target Scheduler HTTP API (stdlib only) |
 | `flextest/` | `flextest.py`, `skybg.py` | flexure, tracking and sky-background diagnostics |
@@ -41,6 +42,10 @@ own README and tests.
   `linear.js` (PJSR, no `#engine` directive, ES5) does the work inside
   PixInsight and records every step in a result file. PixInsight writes into
   `<out>/_tmp` and `linear.py` moves finished files into place.
+- `filterwidth` imports subselect's readers and star finder, subdepth's ASTAP
+  helpers and photometry, linear's filter-library reader and wbpp's
+  `find_pixinsight`. It reads PixInsight's `library` folder as files and
+  never starts PixInsight.
 - `pipeline` calls the other tools' `main(argv)` in-process and adds no
   processing. A new fixed step goes into the tool that owns it, not here.
 - Headless PixInsight gets instance slot 1 only when no PixInsight is open;
