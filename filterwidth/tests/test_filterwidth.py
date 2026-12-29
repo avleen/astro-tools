@@ -1,7 +1,9 @@
 """Tests for filterwidth.py: synthetic star lists with a known filter width, no ASTAP and no PixInsight."""
 import math
 import os
+import re
 import sys
+import zlib
 
 import numpy as np
 import pytest
@@ -46,7 +48,7 @@ def sub(m, k, night, teff=5200.0, width=4.0, X=1.2, cloud=1.0, n=600, faint=None
     keys = np.sort(rng.choice(10 ** 12, n, replace=False).astype(np.int64))
     bright = 10 ** (-0.4 * rng.uniform(0, 5, n))
     per = m.line(k, teff, X) * width if k in "HOS" else m.broad(k, teff, X)
-    rate = bright * per * cloud * np.exp(np.random.default_rng(seed + hash((k, night)) % 1000).normal(0, noise, n))
+    rate = bright * per * cloud * np.exp(np.random.default_rng(seed + zlib.crc32(f"{k} {night}".encode()) % 1000).normal(0, noise, n))
     keep = np.ones(n, bool) if faint is None else rate > np.quantile(rate, faint)   # a shallow sub loses its faint stars
     return dict(filter=k, night=night, X=X, keys=keys[keep], rate=rate[keep], path=f"{k}_{night}.xisf")
 
@@ -333,7 +335,9 @@ def test_main_prints_spcc_values(target, lib, capsys):
     assert code == 0
     assert "H-alpha  wavelength 656.3 nm   bandwidth 3.5 nm" in out
     assert "OIII     wavelength 500.7 nm   bandwidth 4.5 nm" in out and "2 estimates" in out
-    assert "--bandwidth H=3.5 O=4.5" in out and "field Heart" in out and "star colour: 5,2" in out
+    assert "--bandwidth H=3.5 O=4.5" in out and "field Heart" in out
+    teff = float(re.search(r"star colour: ([\d,]+) K", out).group(1).replace(",", ""))
+    assert abs(teff - 5200) < 60
     assert "14 of 21 subs" in out                                   # two of the three per night and filter
 
 
