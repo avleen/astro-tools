@@ -17,6 +17,7 @@ own README and tests.
 | `tsplan/` | `tsplan.py` | print the night's plan from N.I.N.A.'s Target Scheduler HTTP API (stdlib only) |
 | `flextest/` | `flextest.py`, `skybg.py` | flexure, tracking and sky-background diagnostics |
 | `pi-swap-recover/` | `pi_swap_recover.py` | recover images from PixInsight swap files |
+| `pi-filter-width/` | `NarrowbandFilterWidth.js` | PixInsight script (PJSR, ES5): filterwidth's measurement with a dialog, stars matched between subs without a plate solution; `tests/engine_check.js` runs its measuring code under Node.js |
 | `pi-apply-to-all/` | `ApplyToAllWindows.js` | PixInsight script (PJSR): apply one process icon to many open windows (no pytest tests) |
 | `pi-solve-all/` | `SolveAllWindows.js` | PixInsight script (PJSR, V8): plate-solve many open windows with the ImageSolver engine (no pytest tests) |
 | `nina-sequences/` | `*.json` | N.I.N.A. Advanced Sequencer files (data, not code; no tests) |
@@ -46,6 +47,9 @@ own README and tests.
   helpers and photometry, linear's filter-library reader and wbpp's
   `find_pixinsight`. It reads PixInsight's `library` folder as files and
   never starts PixInsight.
+- `pi-filter-width` is a port of `filterwidth`'s method, not a wrapper: it
+  must run with nothing but PixInsight. A change to the method goes into
+  both. Its `job=` argument runs it without the dialog for testing.
 - `pipeline` calls the other tools' `main(argv)` in-process and adds no
   processing. A new fixed step goes into the tool that owns it, not here.
 - Headless PixInsight gets instance slot 1 only when no PixInsight is open;

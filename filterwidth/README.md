@@ -13,6 +13,9 @@ known. The flux ratio then gives the area under the narrowband curve in nm.
 That area is the width of a filter with 100 % transmission that passes the
 same starlight, which is how SPCC describes a narrowband filter.
 
+[pi-filter-width](../pi-filter-width) is the same measurement as a PixInsight
+script with a dialog. It needs no Python or ASTAP.
+
 ## What you need
 
 - Light subs of one field through the narrowband filter and through at least

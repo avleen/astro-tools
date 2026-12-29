@@ -29,6 +29,7 @@ built to be chained together.
 | [nina-sequences](nina-sequences) | N.I.N.A. Advanced Sequencer files: an unattended nightly sequence built on Target Scheduler, ending with the flats that masterflats uses. |
 | [processing](processing) | PixInsight notes: from WBPP masters to a finished narrowband nebula with RGB stars, with settings for the steps that need care (MGC, NarrowbandNormalization, LHE, star reduction). |
 | [pi-swap-recover](pi-swap-recover) | Recovers images from PixInsight's swap files after a crash, converting every undo-history state to XISF, with optional previews. |
+| [pi-filter-width](pi-filter-width) | A PixInsight script that does filterwidth's job inside PixInsight: add subs in a dialog, pick the broadband filters and camera from SPCC's lists, and read the bandwidths. Needs no Python, ASTAP or plate solving. |
 | [pi-apply-to-all](pi-apply-to-all) | A PixInsight script that applies one process icon to every selected open image window, one at a time: for example BlurXTerminator on 30 masters. |
 | [pi-solve-all](pi-solve-all) | A PixInsight script that plate-solves every selected open image window with the ImageSolver engine, one at a time, and can save each one back to its XISF file. |
 
@@ -229,6 +230,9 @@ filter set:
 ```
 python filterwidth/filterwidth.py "D:\Astro\Heart Nebula" --filters "Astronomik Deep Sky"
 ```
+
+[pi-filter-width](pi-filter-width) is the same measurement as a PixInsight
+script with a dialog, for use without Python or ASTAP.
 
 [pipeline](pipeline) runs steps 1 to 3, 6 and 7 in one command.
 
